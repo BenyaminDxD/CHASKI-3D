@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block bodyclass %}bg-background text-on-background font-body-md min-h-screen overflow-x-hidden{% endblock %}
+{% block navbar %}{% endblock %}
+{% block content %}
+{% include "_fondo_slideshow.html" %}
+<!-- Main Content Canvas -->
+<main class="relative z-10 flex flex-col justify-between min-h-screen px-container-margin py-xl max-w-md mx-auto">
+<!-- Top Identity Branding -->
+<header class="pt-2xl flex flex-col items-center text-center">
+<div class="mb-4 inline-flex items-center justify-center p-xs bg-primary-container rounded-full animate-float">
+<span class="material-symbols-outlined text-on-primary-container text-[32px]">directions_run</span>
+</div>
+<h1 class="font-display-lg text-display-lg text-white text-shadow-strong tracking-tighter uppercase mb-2">
+CHASKI
+</h1>
+<p class="font-headline-md text-headline-md text-white/90 text-shadow-strong leading-tight">
+Puno, Peru<br/>
+<span class="font-normal opacity-90">Guia Inteligente</span>
+</p>
+</header>
+<!-- Bottom Actions Area -->
+<section class="pb-xl flex flex-col gap-4">
+<!-- Tarjeta de bienvenida: destino elegido AL AZAR del catalogo -->
+{% set foto = imagen_de(destino.clave) %}
+<div class="relative rounded-xl mb-2 text-white overflow-hidden {% if not foto %}glass-effect{% endif %}">
+{% if foto %}
+<img src="{{ foto }}" alt="{{ destino.nombre }}" class="absolute inset-0 w-full h-full object-cover"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"></div>
+{% endif %}
+<div class="relative p-md {% if foto %}pt-16{% endif %}">
+<p class="font-label-md text-label-md mb-1 opacity-80 uppercase tracking-widest">Destino sugerido para ti</p>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-fixed">location_on</span>
+<span class="font-headline-md text-headline-md text-shadow-strong">{{ destino.nombre }}</span>
+</div>
+{% if destino.zona %}
+<p class="text-caption font-caption opacity-80 mt-1 ml-8">{{ destino.zona }}</p>
+{% endif %}
+</div>
+</div>
+<!-- Primary Action Buttons (Stacked Vertically) -->
+<a href="{{ url_for('preferencias') }}" class="group flex items-center justify-between w-full h-16 px-lg bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary rounded-full shadow-lg transition-all duration-200 active:scale-95">
+<div class="flex items-center gap-4">
+<div class="bg-white/20 p-2 rounded-full">
+<span class="material-symbols-outlined">explore</span>
+</div>
+<span class="font-label-md text-label-md">Viajar — Rutas turisticas</span>
+</div>
+<span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">chevron_right</span>
+</a>
+<a href="{{ url_for('gastronomia') }}" class="group flex items-center justify-between w-full h-16 px-lg bg-white hover:bg-surface-container-high text-primary rounded-full shadow-lg transition-all duration-200 active:scale-95">
+<div class="flex items-center gap-4">
+<div class="bg-primary/5 p-2 rounded-full">
+<span class="material-symbols-outlined">restaurant</span>
+</div>
+<span class="font-label-md text-label-md">Puno ciudad — Comer y salir</span>
+</div>
+<span class="material-symbols-outlined group-hover:translate-x-1 transition-transform text-primary/40">chevron_right</span>
+</a>
+<a href="{{ url_for('arbol_view') }}" class="group flex items-center justify-between w-full h-16 px-lg bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-white rounded-full shadow-lg transition-all duration-200 active:scale-95">
+<div class="flex items-center gap-4">
+<div class="bg-white/20 p-2 rounded-full">
+<span class="material-symbols-outlined">auto_awesome</span>
+</div>
+<span class="font-label-md text-label-md">Recomendacion rapida</span>
+</div>
+<span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</a>
+<a href="{{ url_for('explorar') }}" class="text-center text-white/80 font-label-md text-label-md underline underline-offset-4 py-2 active:scale-95 transition-transform">
+Explorar todos los lugares de la region →
+</a>
+<!-- Cerrar sesion (esta pantalla solo se ve con sesion iniciada) -->
+<a href="{{ url_for('logout') }}" class="text-center text-white/80 font-label-md text-label-md underline underline-offset-4 py-1 active:scale-95 transition-transform">
+Cerrar sesion ({{ session.get('usuario', {}).get('nombre', '') }})
+</a>
+</section>
+</main>
+{% endblock %}

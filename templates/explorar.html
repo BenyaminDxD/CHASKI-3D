@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block content %}
+{{ ui.cabecera(url_for('bienvenida')) }}
+<main class="pt-20 px-container-margin max-w-7xl mx-auto">
+<!-- Hero -->
+<section class="py-lg">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-xs">Explora la region Puno</h2>
+<p class="text-caption font-caption text-on-surface-variant">Las 13 provincias · filtra por provincia, interes o precio</p>
+</section>
+
+<!-- Secciones: sitios a los que se puede ir / cultura viva (fiestas, ferias, artesania) -->
+<section class="mb-md flex gap-sm">
+{% for valor, texto, icono, n in [('lugares', 'Lugares', 'location_on', n_visitables),
+                                  ('cultura', 'Cultura viva', 'music_note', n_cultura)] %}
+<a href="{{ url_for('explorar', seccion=valor) }}"
+   class="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-label-md text-label-md border transition-all active:scale-95
+          {% if seccion == valor %}bg-primary text-on-primary border-primary shadow{% else %}bg-white text-on-surface-variant border-outline-variant{% endif %}">
+<span class="material-symbols-outlined text-[18px]">{{ icono }}</span>{{ texto }} <span class="opacity-75">({{ n }})</span>
+</a>
+{% endfor %}
+</section>
+{% if seccion == 'cultura' %}
+<p class="text-caption font-caption text-on-surface-variant mb-md">Fiestas, ceremonias, ferias y artesania de Puno. No son un lugar fijo: se viven en su pueblo y en la fecha indicada en cada tarjeta.</p>
+{% endif %}
+
+<!-- Filtro por provincia -->
+{% call ui.fila_desplazable("mb-md") %}
+<a {% if not provincia %}aria-current="true"{% endif %} href="{{ url_for('explorar', seccion=seccion, categoria=categoria, precio=precio) }}"
+   class="px-md py-sm rounded-full font-label-md text-label-md active:scale-95 transition-transform {% if not provincia %}bg-primary-container text-on-primary-container{% else %}bg-surface-container text-on-surface-variant{% endif %}">
+Todas las provincias
+</a>
+{% for p in provincias %}
+<a {% if p == provincia %}aria-current="true"{% endif %} href="{{ url_for('explorar', seccion=seccion, provincia=p, categoria=categoria, precio=precio) }}"
+   class="whitespace-nowrap px-md py-sm rounded-full font-label-md text-label-md active:scale-95 transition-transform {% if p == provincia %}bg-primary-container text-on-primary-container{% else %}bg-surface-container text-on-surface-variant{% endif %}">
+{{ p }}
+</a>
+{% endfor %}
+{% endcall %}
+
+<!-- Filtro por categoria -->
+{% call ui.fila_desplazable("mb-md") %}
+<a {% if not categoria %}aria-current="true"{% endif %} href="{{ url_for('explorar', seccion=seccion, provincia=provincia, precio=precio) }}"
+   class="px-md py-2 rounded-full text-caption font-label-md border {% if not categoria %}bg-secondary-container text-on-secondary-container border-secondary-container{% else %}bg-white text-on-surface-variant border-outline-variant{% endif %}">
+Todos los intereses
+</a>
+{% for c in categorias %}
+<a {% if c == categoria %}aria-current="true"{% endif %} href="{{ url_for('explorar', seccion=seccion, provincia=provincia, categoria=c, precio=precio) }}"
+   class="whitespace-nowrap px-md py-2 rounded-full text-caption font-label-md border {% if c == categoria %}bg-secondary-container text-on-secondary-container border-secondary-container{% else %}bg-white text-on-surface-variant border-outline-variant{% endif %}">
+{{ c | capitalize }}
+</a>
+{% endfor %}
+{% endcall %}
+
+{% if seccion == 'lugares' %}
+<!-- Filtro por categoria de precio -->
+{% call ui.fila_desplazable("mb-lg") %}
+<span class="text-caption font-label-md text-on-surface-variant mr-1">Precio:</span>
+<a {% if not precio %}aria-current="true"{% endif %} href="{{ url_for('explorar', seccion=seccion, provincia=provincia, categoria=categoria) }}"
+   class="px-md py-2 rounded-full text-caption font-label-md border {% if not precio %}bg-secondary-container text-on-secondary-container border-secondary-container{% else %}bg-white text-on-surface-variant border-outline-variant{% endif %}">
+Todos
+</a>
+{% for pr in precios %}
+<a {% if pr == precio %}aria-current="true"{% endif %} href="{{ url_for('explorar', seccion=seccion, provincia=provincia, categoria=categoria, precio=pr) }}"
+   class="whitespace-nowrap px-md py-2 rounded-full text-caption font-label-md border {% if pr == precio %}bg-secondary-container text-on-secondary-container border-secondary-container{% else %}bg-white text-on-surface-variant border-outline-variant{% endif %}">
+{{ NOMBRE_NIVEL[pr] }} <span class="opacity-70">({{ RANGO_NIVEL[pr] }})</span>
+</a>
+{% endfor %}
+<span class="text-caption font-caption text-on-surface-variant ml-2">{{ lugares | length }} resultados</span>
+{% endcall %}
+{% else %}
+<p class="mb-lg text-caption font-caption text-on-surface-variant">{{ lugares | length }} resultados</p>
+{% endif %}
+
+{% if not lugares %}
+<p class="text-center text-on-surface-variant font-body-md py-xl">No hay lugares con esos filtros. Prueba otra combinacion.</p>
+{% endif %}
+
+<!-- Grid de lugares -->
+{% set favs = claves_favoritas() %}
+<section class="grid grid-cols-1 md:grid-cols-2 gap-lg pb-lg">
+{% for lg in lugares %}
+{{ ui.tarjeta_lugar(lg, favs) }}
+{% endfor %}
+</section>
+</main>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block bodyclass %}bg-background text-on-background min-h-screen flex flex-col font-body-md pb-24{% endblock %}
+{% block content %}
+<!-- TopAppBar -->
+{{ ui.cabecera(url_for('bienvenida')) }}
+<!-- Main Content Canvas -->
+<main class="flex-grow flex items-center justify-center pt-24 pb-12 px-container-margin">
+<div class="w-full max-w-lg">
+<!-- Hero Section / Header -->
+<div class="text-center mb-xl">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-background mb-sm">Comienza tu viaje</h2>
+<p class="font-body-md text-on-surface-variant">Registrate para empezar tu aventura por el altiplano andino.</p>
+</div>
+{% if error %}
+<div class="mb-md bg-error-container text-on-error-container rounded-xl px-md py-sm font-label-md text-label-md">{{ error }}</div>
+{% endif %}
+<!-- Bento/Card Form Layout -->
+<div class="bg-surface-container-lowest rounded-xl p-lg form-card-shadow border border-surface-variant/30">
+<form class="space-y-lg" method="post">
+<!-- Input: Name -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="nombre">Nombre completo</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">person</span>
+<input class="w-full h-[52px] pl-12 pr-4 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md" id="nombre" name="nombre" placeholder="Escribe tu nombre" required type="text"/>
+</div>
+</div>
+<!-- Input: Age -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="edad">Edad</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">calendar_month</span>
+<input class="w-full h-[52px] pl-12 pr-4 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md" id="edad" name="edad" max="110" min="1" placeholder="¿Cuantos años tienes?" required type="number"/>
+</div>
+</div>
+<!-- Input: Correo (OPCIONAL; si se deja vacio se inicia sesion con el nombre) -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="correo">Correo electronico <span class="text-outline font-normal">(opcional)</span></label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">mail</span>
+<input class="w-full h-[52px] pl-12 pr-4 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md" id="correo" name="correo" placeholder="tucorreo@ejemplo.com" type="email" autocomplete="email"/>
+</div>
+<p class="text-caption text-on-surface-variant ml-1">Si no lo pones, iniciaras sesion con tu nombre.</p>
+</div>
+<!-- Input: Contrasena (se guarda SOLO encriptada en la BD) -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="contrasena">Contrasena</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">lock</span>
+<input class="w-full h-[52px] pl-12 pr-4 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md" id="contrasena" name="contrasena" placeholder="Minimo 6 caracteres" required minlength="6" type="password"/>
+</div>
+</div>
+<!-- Dropdown: Nacionalidad (OPCIONAL) -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="nacionalidad">Nacionalidad <span class="text-outline font-normal">(opcional)</span></label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">public</span>
+<select class="w-full h-[52px] pl-12 pr-10 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md appearance-none" id="nacionalidad" name="nacionalidad">
+<option value="" selected>Prefiero no decirlo</option>
+<option>Peruano</option>
+<option>Latinoamericano</option>
+<option>Estadounidense</option>
+<option>Europeo</option>
+<option>Asiatico</option>
+<option>Otro</option>
+</select>
+<span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Toggle: First Visit to Puno -->
+<div class="flex items-center justify-between bg-surface-container-low rounded-xl p-md border border-outline-variant/10">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">location_on</span>
+</div>
+<span class="font-label-md text-label-md text-on-background">¿Es tu primera visita a Puno?</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox" name="primera" value="si"/>
+<div class="w-12 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Hero Visual (Asymmetric Decoration) -->
+<div class="relative w-full h-40 rounded-xl overflow-hidden mt-xl mb-4 group">
+<div class="absolute inset-0 bg-gradient-to-t from-primary/40 to-transparent z-10"></div>
+<div class="bg-cover bg-center w-full h-full transition-transform duration-700 group-hover:scale-110" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuApi5Mv0CsncVmvAa0Ilw827b1VsQ9xdCAB9kzL0LwR47o0Uin4t3Ac4LGyFfyX0jvNnAHxikpsTFdE04WQXCQToS7fsOcWPpUYR-TarmRvs3uXSLoIFZCy_VvEilnK56gUUnY76Wdl2uoG1K-wnehvnRhjmuN6Df4Gi9K8LvayT-2HGfiHAZWcAQ_HfgGbBtdUln1sXUuSSHFsqtRPzR45aSRcaUffeoO-S1nApHI0R7Z3yiugf4uRgE2MhFsRctkk_XSH6to647Zi')"></div>
+<div class="absolute bottom-4 left-4 z-20">
+<span class="bg-primary/90 text-white font-label-md text-xs px-3 py-1 rounded-full backdrop-blur-sm">Destacado: Lago Titicaca</span>
+</div>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full h-12 bg-primary text-on-primary font-label-md text-label-md rounded-full active:scale-95 transition-all duration-200 hover:opacity-90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2" type="submit">
+Continuar
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<!-- Enlace al login para quien ya tiene cuenta -->
+<p class="text-center font-body-md text-on-surface-variant pt-2">
+Ya tengo cuenta →
+<a href="{{ url_for('login') }}" class="text-primary font-label-md underline underline-offset-4">Iniciar sesion</a>
+</p>
+</form>
+</div>
+</div>
+</main>
+{% endblock %}

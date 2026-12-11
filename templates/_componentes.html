@@ -1,0 +1,148 @@
+{# ============================================================
+   Componentes reutilizables (macros Jinja). Se importan con:
+   {% import "_componentes.html" as ui %}
+   Antes cada plantilla repetia este HTML; ahora se define UNA vez.
+   ============================================================ #}
+
+{# Barra superior con flecha de regreso y titulo #}
+{% macro cabecera(volver, titulo="CHASKI") -%}
+<header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-md shadow-sm">
+<div class="flex items-center justify-between px-container-margin h-16 w-full max-w-7xl mx-auto">
+<a href="{{ volver }}" class="text-primary hover:opacity-80 active:scale-95 transition-transform duration-200">
+<span class="material-symbols-outlined">arrow_back</span>
+</a>
+<h1 class="font-display-lg text-headline-md tracking-tighter text-primary">{{ titulo }}{% if titulo == "CHASKI" %} <span class="chaski-go">GO</span>{% endif %}</h1>
+<span class="w-6"></span>
+</div>
+</header>
+{%- endmacro %}
+
+{# Boton redondo de favorito (corazon lleno si ya esta guardado) #}
+{% macro boton_favorito(clave, favs, chico=False) -%}
+{% set guardado = clave in favs %}
+<form method="post" action="{{ url_for('favorito_toggle', clave=clave) }}">
+<button type="submit" title="{{ 'Quitar de mi viaje' if guardado else 'Guardar en mi viaje' }}"
+   class="{{ 'w-9 h-9' if chico else 'w-10 h-10 shadow-md' }} rounded-full flex items-center justify-center active:scale-90 transition-all
+          {% if guardado %}bg-secondary-container text-on-secondary-container{% else %}bg-white border border-outline-variant text-on-surface-variant{% endif %}">
+<span class="material-symbols-outlined {{ 'text-[18px]' if chico else 'text-[20px]' }}" {% if guardado %}style="font-variation-settings: 'FILL' 1;"{% endif %}>favorite</span>
+</button>
+</form>
+{%- endmacro %}
+
+{# Boton a la pantalla de ruta mas rapida (Dijkstra) #}
+{% macro boton_ruta(clave, texto=None) -%}
+{% if texto %}
+<a href="{{ url_for('ruta', clave=clave) }}"
+   class="flex-1 text-center bg-primary/10 text-primary rounded-full py-2 text-caption font-label-md flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[16px]">route</span> {{ texto }}
+</a>
+{% else %}
+<a href="{{ url_for('ruta', clave=clave) }}" title="Ruta mas rapida desde mi ubicacion"
+   class="w-10 h-10 rounded-full flex items-center justify-center bg-primary text-on-primary hover:opacity-90 active:scale-90 transition-all shadow-md">
+<span class="material-symbols-outlined text-[20px]">route</span>
+</a>
+{% endif %}
+{%- endmacro %}
+
+{# Etiqueta de precio: 'Gratis · Accesible' en el catalogo, o el texto de entrada en los principales #}
+{% macro chip_precio(lugar, chico=False) -%}
+{% if lugar.etiqueta_precio is defined and lugar.etiqueta_precio %}
+<span title="{{ lugar.precio_estimado() }}" class="inline-flex items-center gap-1 bg-secondary-fixed text-on-secondary-fixed {{ 'px-2 py-0.5 text-[11px]' if chico else 'px-3 py-1 text-caption' }} rounded-full font-label-md">
+<span class="material-symbols-outlined text-[13px]">payments</span>{{ lugar.etiqueta_precio }} · {{ lugar.nivel_precio }}</span>
+{% elif lugar.precio_estimado() %}
+<span class="bg-secondary-fixed text-on-secondary-fixed px-3 py-1 rounded-full text-caption font-label-md">{{ lugar.precio_estimado() }}</span>
+{% endif %}
+{%- endmacro %}
+
+{# Grilla con los datos de la ficha de un lugar (resultado y arbol) #}
+{% macro ficha(lugar) -%}
+<section class="grid grid-cols-2 gap-sm">
+{% for etiqueta, valor in lugar.ficha().items() %}
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 px-md py-sm">
+<p class="text-caption font-caption text-on-surface-variant uppercase">{{ etiqueta }}</p>
+<p class="font-label-md text-label-md text-on-surface">{{ valor }}</p>
+</div>
+{% endfor %}
+</section>
+{%- endmacro %}
+
+{# Tarjeta de un lugar (Explorar y Mi viaje). Con 'fecha' se muestra como
+   favorito guardado, con boton para quitarlo. Las danzas, platos y fiestas
+   (cultura viva) muestran su tipo en vez del precio y no tienen ruta. #}
+{% macro tarjeta_lugar(lg, favs, fecha=None) -%}
+{% set visitable = lg.es_visitable %}
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden card-elevation transition-all duration-300 flex flex-col">
+{% set img = imagen_de(lg.clave) %}
+<div class="relative {{ 'h-44' if img else 'h-24 bg-gradient-to-br from-primary/50 to-on-primary-fixed-variant' }} w-full overflow-hidden">
+{% if img %}<img src="{{ img }}" alt="{{ lg.nombre }}" class="w-full h-full object-cover" loading="lazy"/>{% endif %}
+<div class="absolute top-3 right-3 bg-surface/90 backdrop-blur-md px-3 py-1 rounded-full text-caption font-label-md text-on-surface">{{ lg.zona }}</div>
+</div>
+<div class="p-md flex flex-col flex-grow">
+<h3 class="font-headline-md text-[17px] text-on-surface mb-xs">{{ lg.nombre }}</h3>
+{% if not visitable %}
+<!-- Fecha de la fiesta o dia importante, bien visible para no confundir -->
+<p class="inline-flex items-center gap-1.5 self-start bg-primary-container text-on-primary-container px-3 py-1.5 rounded-lg font-label-md text-[13px] mb-sm">
+<span class="material-symbols-outlined text-[18px]">event</span>{{ fecha_cultura(lg) }}
+</p>
+{% endif %}
+{% if lg.descripcion %}
+<p class="font-body-md text-[13px] text-on-surface-variant mb-sm">{{ lg.descripcion }}</p>
+{% endif %}
+{% if fecha %}
+<p class="text-caption font-caption text-on-surface-variant mb-sm">Guardado el {{ fecha.strftime('%d/%m/%Y') }}</p>
+{% endif %}
+<div class="mt-auto flex items-center justify-between gap-2">
+<div class="flex gap-2 flex-wrap">
+{% if visitable %}{{ chip_precio(lg) }}{% else %}
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-3 py-1 rounded-full text-caption font-label-md">{{ lg.subtipo }}</span>
+{% endif %}
+{% if not fecha %}
+{% for c in lg.categorias %}
+<span class="bg-surface-container text-on-surface-variant px-2 py-1 rounded-full text-[10px] font-label-md">{{ c }}</span>
+{% endfor %}
+{% endif %}
+</div>
+<div class="flex items-center gap-2 shrink-0">
+{% if fecha %}
+<form method="post" action="{{ url_for('favorito_toggle', clave=lg.clave) }}">
+<button type="submit" title="Quitar de mi viaje"
+   class="w-10 h-10 rounded-full flex items-center justify-center bg-error-container text-on-error-container active:scale-90 transition-all shadow-md">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</form>
+{% else %}
+{{ boton_favorito(lg.clave, favs) }}
+{% endif %}
+<a href="{{ url_for('mapa', lugar=lg.clave) }}" title="Ver en el mapa 3D"
+   class="w-10 h-10 rounded-full flex items-center justify-center bg-white border border-outline-variant text-primary active:scale-90 transition-all shadow-md">
+<span class="material-symbols-outlined text-[20px]">view_in_ar</span>
+</a>
+{% if visitable %}{{ boton_ruta(lg.clave) }}{% endif %}
+</div>
+</div>
+</div>
+</div>
+{%- endmacro %}
+
+
+{# Fila con desplazamiento horizontal (filtros): flechas en PC, deslizar en
+   celular, rueda del mouse, arrastre y degradado donde hay mas opciones.
+   Uso:  {% call ui.fila_desplazable() %} ...chips... {% endcall %}
+   Marca el chip elegido con aria-current="true" para que se vea al cargar. #}
+{% macro fila_desplazable(margen="mb-md") -%}
+<div class="relative {{ margen }} -mx-container-margin" data-fila>
+<button type="button" data-anterior aria-label="Ver anteriores"
+   class="hidden md:flex absolute left-2 top-[calc(50%-5px)] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white text-primary shadow-md border border-outline-variant/40 items-center justify-center transition-opacity active:scale-90">
+<span class="material-symbols-outlined text-[20px]">chevron_left</span>
+</button>
+<div data-desplazable class="scroll-x px-container-margin pb-2.5 cursor-grab">
+<div class="flex gap-sm min-w-max items-center">
+{{ caller() }}
+</div>
+</div>
+<button type="button" data-siguiente aria-label="Ver mas"
+   class="hidden md:flex absolute right-2 top-[calc(50%-5px)] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white text-primary shadow-md border border-outline-variant/40 items-center justify-center transition-opacity active:scale-90">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+{%- endmacro %}

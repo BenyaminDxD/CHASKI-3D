@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block head %}
+{% if not pedir_ubicacion and r.ok %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endif %}
+{% endblock %}
+{% block content %}
+{{ ui.cabecera('javascript:history.back()') }}
+
+<main class="pt-20 px-container-margin max-w-2xl mx-auto space-y-md">
+<section class="pt-md">
+<p class="text-caption font-caption text-on-surface-variant uppercase tracking-wide">Ruta mas rapida hacia</p>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{{ lugar.nombre }}</h2>
+<p class="text-caption font-caption text-on-surface-variant">{{ lugar.zona }}</p>
+</section>
+
+{% if pedir_ubicacion %}
+<!-- ── Paso 1: obtener la ubicacion GPS del navegador ── -->
+<section class="bg-white rounded-xl p-lg border border-outline-variant/30 shadow-sm text-center space-y-md">
+<span class="material-symbols-outlined text-primary text-[48px] animate-pulse">my_location</span>
+<p id="estado-gps" class="font-body-md text-on-surface">Buscando tu ubicacion actual...</p>
+<p class="text-caption text-on-surface-variant">Acepta el permiso de ubicacion del navegador para calcular el camino desde donde estas.</p>
+<a href="{{ url_for('ruta', clave=clave, lat=partida[0], lon=partida[1], desde='puno') }}"
+   class="inline-flex items-center gap-2 bg-white border border-outline-variant text-on-surface rounded-full px-lg py-3 font-label-md text-label-md">
+<span class="material-symbols-outlined text-[20px]">location_city</span> Salir desde la Plaza de Armas de Puno
+</a>
+</section>
+<script>
+(function () {
+  const estado = document.getElementById('estado-gps');
+  if (!navigator.geolocation) {
+    estado.textContent = 'Tu navegador no permite obtener la ubicacion. Usa la Plaza de Armas de Puno.';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('lat', pos.coords.latitude.toFixed(6));
+    url.searchParams.set('lon', pos.coords.longitude.toFixed(6));
+    window.location.replace(url.toString());
+  }, function () {
+    estado.textContent = 'No se pudo obtener tu ubicacion (permiso denegado o sin GPS).';
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+})();
+</script>
+
+{% elif not r.ok %}
+<section class="bg-error-container text-on-error-container rounded-xl p-lg">{{ r.error }}</section>
+
+{% else %}
+{% set p = r.principal %}
+<!-- ── Resumen de la ruta ── -->
+<section class="bg-primary-container text-on-primary-container rounded-xl p-lg shadow-sm">
+<div class="flex items-end justify-between gap-md">
+<div>
+<p class="text-caption opacity-80">Tiempo estimado</p>
+<p class="font-headline-lg-mobile text-headline-lg-mobile">{{ p.minutos | tiempo }}</p>
+</div>
+<div class="text-right">
+<p class="text-caption opacity-80">Distancia</p>
+<p class="font-headline-md text-headline-md">{{ '%.0f' % p.km }} km</p>
+</div>
+</div>
+<p class="text-caption mt-sm opacity-90">
+{% if r.fuera_de_region %}Estas fuera de la region Puno: la ruta se calculo desde la Plaza de Armas de Puno.
+{% elif desde_puno %}Partida: Plaza de Armas de Puno.
+{% else %}Partida: tu ubicacion actual.{% endif %}
+</p>
+</section>
+
+<!-- ── Mapa con los tramos de la ruta ── -->
+<section class="rounded-xl overflow-hidden border border-outline-variant/30 shadow-sm bg-white">
+<div id="mapa-ruta" class="w-full h-72"></div>
+<div class="flex flex-wrap gap-md px-md py-sm text-caption text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="inline-block w-5 h-1 rounded bg-[#0f8fb8]"></span>Carretera</span>
+<span class="flex items-center gap-1"><span class="inline-block w-5 h-1 rounded bg-[#b45309]"></span>Afirmada</span>
+<span class="flex items-center gap-1"><span class="inline-block w-5 border-t-2 border-dashed border-[#0284c7]"></span>Lancha</span>
+<span class="flex items-center gap-1"><span class="inline-block w-5 border-t-2 border-dotted border-[#16a34a]"></span>Acceso</span>
+</div>
+<p class="px-md pb-sm text-caption text-on-surface-variant">El trazo sigue las calles y carreteras reales (OpenStreetMap / OSRM). Si no carga, se muestra la linea directa entre puntos.</p>
+</section>
+
+<!-- ── Pasos de la ruta ── -->
+<section class="bg-white rounded-xl border border-outline-variant/30 shadow-sm p-md">
+<h3 class="font-headline-md text-[17px] mb-sm">Paso a paso</h3>
+<ol class="relative border-l-2 border-primary/20 ml-sm space-y-md">
+{% for paso in r.pasos %}
+<li class="ml-md">
+<span class="absolute -left-[13px] w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">{{ paso.icono }}</span>
+</span>
+<p class="font-label-md text-on-surface">{{ paso.desde }} → {{ paso.hasta }}</p>
+<p class="text-caption text-on-surface-variant">{{ paso.via }} · {{ paso.km_txt }} · {{ paso.tiempo_txt }}</p>
+</li>
+{% endfor %}
+</ol>
+<p class="text-caption text-on-surface-variant mt-md">
+Pasa por: {% for n in p.camino %}{{ n.nombre }}{% if not loop.last %} › {% endif %}{% endfor %}
+</p>
+</section>
+
+<!-- ── Como se calculo: Dijkstra ── -->
+<section class="bg-surface-container-low rounded-xl border border-outline-variant/30 p-md">
+<h3 class="font-headline-md text-[17px] mb-xs">¿Como se calculo?</h3>
+<p class="text-caption text-on-surface-variant">
+La region se modela como un grafo de {{ red.nodos }} nodos ({{ red.pueblos }} pueblos y puertos, {{ red.lugares }} lugares) y {{ red.aristas }} aristas
+(carreteras, lanchas y caminos de acceso) ponderadas por el tiempo de viaje. La ruta se busca con el algoritmo de <strong>Dijkstra</strong>,
+que siempre avanza por el nodo con menor tiempo acumulado hasta llegar al destino; asi encuentra el camino mas rapido.
+</p>
+</section>
+
+<!-- ── Acciones ── -->
+<section class="space-y-sm pb-md">
+<a href="{{ r.url_maps }}" target="_blank"
+   class="w-full bg-primary text-on-primary py-3 rounded-full font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">directions</span> Abrir en Google Maps
+</a>
+<a href="{{ url_for('ruta', clave=clave) }}"
+   class="w-full bg-white border border-outline-variant text-on-surface py-3 rounded-full font-label-md text-label-md flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[20px]">my_location</span> Recalcular desde mi ubicacion
+</a>
+{% if r.pasos and r.pasos | selectattr('tipo', 'equalto', 'lancha') | list %}
+<p class="text-caption text-on-surface-variant text-center">Google Maps te lleva hasta el puerto; el tramo en lancha no aparece en Maps.</p>
+{% endif %}
+</section>
+
+<script>
+(function () {
+  const segmentos = {{ segmentos | tojson }};
+  const estilos = {
+    asfaltada: { color: '#0f8fb8', weight: 5 },
+    urbana:    { color: '#0f8fb8', weight: 4 },
+    afirmada:  { color: '#b45309', weight: 5 },
+    lancha:    { color: '#0284c7', weight: 4, dashArray: '8 8' },
+    acceso:    { color: '#16a34a', weight: 4, dashArray: '2 8' },
+  };
+  const mapa = L.map('mapa-ruta');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              { attribution: '&copy; OpenStreetMap' }).addTo(mapa);
+  const limites = [];
+  // 1) Se dibuja primero cada tramo en linea recta (respaldo si no hay internet)
+  const capas = segmentos.map(s => {
+    limites.push(...s.puntos);
+    const recta = s.tipo === 'lancha' ? estilos.lancha
+                : Object.assign({}, estilos[s.tipo] || {}, { opacity: 0.35, dashArray: '4 6' });
+    return L.polyline(s.puntos, recta).addTo(mapa);
+  });
+  const inicio = segmentos[0].puntos[0];
+  const fin = segmentos[segmentos.length - 1].puntos[1];
+  L.circleMarker(inicio, { radius: 8, color: '#fff', weight: 3, fillColor: '#16a34a', fillOpacity: 1 })
+    .addTo(mapa).bindPopup('Partida');
+  L.marker(fin).addTo(mapa).bindPopup({{ lugar.nombre | tojson }}).openPopup();
+  segmentos.slice(0, -1).forEach(s => {           // puntos intermedios (pueblos)
+    L.circleMarker(s.puntos[1], { radius: 4, color: '#0f8fb8', fillColor: '#fff', fillOpacity: 1 }).addTo(mapa);
+  });
+  mapa.fitBounds(limites, { padding: [30, 30] });
+
+  // 2) Cada tramo por tierra se reemplaza por el trazo REAL de las calles y
+  //    carreteras (servicio publico OSRM sobre OpenStreetMap). La lancha
+  //    sigue en linea recta porque cruza el lago.
+  const OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+  function trazarPorCalles(s, i) {
+    if (s.tipo === 'lancha') return Promise.resolve();
+    const [a, b] = s.puntos;                       // [lat, lon]
+    const url = OSRM + a[1] + ',' + a[0] + ';' + b[1] + ',' + b[0] + '?overview=full&geometries=geojson';
+    return fetch(url)
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(datos => {
+        if (datos.code !== 'Ok' || !datos.routes.length) return;
+        const calle = datos.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+        mapa.removeLayer(capas[i]);
+        L.polyline(calle, estilos[s.tipo] || estilos.asfaltada).addTo(mapa);
+        // Si el punto exacto no esta sobre una calle (ruina, mirador...), se une con un tramo a pie
+        const acceso = Object.assign({}, estilos.acceso, { weight: 3 });
+        L.polyline([a, calle[0]], acceso).addTo(mapa);
+        L.polyline([calle[calle.length - 1], b], acceso).addTo(mapa);
+        limites.push(...calle);
+      })
+      .catch(() => {});                            // sin conexion: queda la linea recta
+  }
+  Promise.all(segmentos.map(trazarPorCalles))
+    .then(() => mapa.fitBounds(limites, { padding: [30, 30] }));
+})();
+</script>
+{% endif %}
+</main>
+{% endblock %}

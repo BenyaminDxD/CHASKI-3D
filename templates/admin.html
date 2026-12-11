@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block title %}CHASKI — Panel Admin{% endblock %}
+{% block navbar %}{% endblock %}
+{% block content %}
+<!-- TopAppBar -->
+{{ ui.cabecera(url_for('bienvenida'), "CHASKI · ADMIN") }}
+<main class="pt-20 pb-lg px-container-margin max-w-4xl mx-auto space-y-lg">
+
+{% if not autorizado %}
+<!-- Acceso denegado: falta la clave o es incorrecta -->
+<div class="bg-error-container text-on-error-container rounded-xl p-lg text-center mt-lg">
+<span class="material-symbols-outlined text-[40px]">lock</span>
+<p class="font-headline-md text-headline-md mt-sm">Acceso restringido</p>
+<p class="font-body-md mt-xs">Agrega la clave de administrador a la URL: <code>/admin?clave=TU_CLAVE</code></p>
+</div>
+{% else %}
+
+<section class="py-sm">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-xs">Estadisticas del sistema</h2>
+<p class="text-caption font-caption text-on-surface-variant">Datos en vivo de la base de datos chaski.db</p>
+</section>
+
+<!-- Tarjetas de resumen -->
+<section class="grid grid-cols-2 md:grid-cols-4 gap-sm">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md text-center">
+<span class="material-symbols-outlined text-primary">group</span>
+<p class="font-headline-md text-headline-md">{{ total_usuarios }}</p>
+<p class="text-caption font-caption text-on-surface-variant">Usuarios registrados</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md text-center">
+<span class="material-symbols-outlined text-primary">auto_awesome</span>
+<p class="font-headline-md text-headline-md">{{ total_recomendaciones }}</p>
+<p class="text-caption font-caption text-on-surface-variant">Recomendaciones dadas</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md text-center">
+<span class="material-symbols-outlined text-primary">cake</span>
+<p class="font-headline-md text-headline-md">{{ edad_promedio }}</p>
+<p class="text-caption font-caption text-on-surface-variant">Edad promedio</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md text-center">
+<span class="material-symbols-outlined text-primary">favorite</span>
+<p class="font-headline-md text-headline-md">{{ total_favoritos }}</p>
+<p class="text-caption font-caption text-on-surface-variant">Lugares guardados</p>
+</div>
+</section>
+
+<!-- USUARIOS REGISTRADOS: tabla completa (del mas reciente al mas antiguo) -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-sm">Usuarios registrados</h3>
+{% if not usuarios_tabla %}
+<p class="font-body-md text-on-surface-variant">Aun no hay usuarios registrados.</p>
+{% else %}
+<!-- overflow-x-auto: en pantallas chicas la tabla se desplaza horizontal -->
+<div class="scroll-x">
+<table class="w-full text-left min-w-[640px]">
+<thead>
+<tr class="text-caption font-caption text-on-surface-variant uppercase border-b border-outline-variant/30">
+<th class="py-2 pr-2">Nombre</th>
+<th class="py-2 pr-2 text-center">Edad</th>
+<th class="py-2 pr-2">Nacionalidad</th>
+<th class="py-2 pr-2 text-center">Primera visita</th>
+<th class="py-2 pr-2 text-center">Registro</th>
+<th class="py-2 pr-2 text-center">Recomendaciones</th>
+<th class="py-2 text-center">Favoritos</th>
+</tr>
+</thead>
+<tbody>
+{% for u in usuarios_tabla %}
+<tr class="border-b border-outline-variant/10">
+<td class="py-2 pr-2 font-label-md text-label-md text-on-surface">{{ u.nombre }}</td>
+<td class="py-2 pr-2 text-center font-body-md">{{ u.edad }}</td>
+<td class="py-2 pr-2 font-body-md">{{ u.nacionalidad }}</td>
+<td class="py-2 pr-2 text-center">
+<!-- Chip de color: naranja si es primera visita, gris si no -->
+<span class="px-2 py-1 rounded-full text-caption font-label-md {% if u.primera == 'Si' %}bg-secondary-fixed text-on-secondary-fixed{% else %}bg-surface-container text-on-surface-variant{% endif %}">{{ u.primera }}</span>
+</td>
+<td class="py-2 pr-2 text-center font-body-md">{{ u.fecha }}</td>
+<td class="py-2 pr-2 text-center font-body-md">{{ u.n_recomendaciones }}</td>
+<td class="py-2 text-center font-body-md">{{ u.n_favoritos }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+</section>
+
+<!-- Feedback global -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-xs">Feedback de los usuarios</h3>
+{% if pct_positivo is not none %}
+<div class="flex items-center gap-sm">
+<div class="flex-1 h-3 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-primary" style="width: {{ pct_positivo }}%"></div>
+</div>
+<span class="font-label-md text-label-md text-on-surface">{{ pct_positivo }}% util</span>
+</div>
+<p class="text-caption font-caption text-on-surface-variant mt-xs">{{ votos_total }} voto(s) de pulgar arriba/abajo registrados.</p>
+{% else %}
+<p class="font-body-md text-on-surface-variant">Aun no hay votos de feedback.</p>
+{% endif %}
+</section>
+
+<!-- Lugares mas recomendados -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-sm">Lugares mas recomendados</h3>
+{% if not mas_recomendados %}
+<p class="font-body-md text-on-surface-variant">Aun no se han generado recomendaciones.</p>
+{% else %}
+<table class="w-full text-left">
+<thead>
+<tr class="text-caption font-caption text-on-surface-variant uppercase border-b border-outline-variant/30">
+<th class="py-2">Lugar</th>
+<th class="py-2 text-center">Veces</th>
+<th class="py-2 text-center">Satisfaccion</th>
+</tr>
+</thead>
+<tbody>
+{% for l in mas_recomendados %}
+<tr class="border-b border-outline-variant/10">
+<td class="py-2 font-label-md text-label-md text-on-surface">{{ l.nombre }}</td>
+<td class="py-2 text-center font-body-md">{{ l.veces }}</td>
+<td class="py-2 text-center font-body-md">
+{% if l.votos > 0 %}
+{{ '%.2f' | format(l.satisfaccion) }} / 5
+{% else %}
+<!-- Sin votos reales: el 4.0 es solo el valor por defecto, no satisfaccion medida -->
+<span class="text-on-surface-variant/60 text-caption font-caption">Sin votos aun</span>
+{% endif %}
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</section>
+
+<!-- ZONAS MAS RECOMENDADAS: cruza Recomendacion con el campo zona de Lugar -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-sm">Zonas mas recomendadas</h3>
+{% if not zonas_top %}
+<p class="font-body-md text-on-surface-variant">Aun no hay recomendaciones registradas.</p>
+{% else %}
+{% set max_z = zonas_top[0].veces %}
+<div class="space-y-sm">
+{% for z in zonas_top %}
+<div>
+<div class="flex justify-between text-caption font-caption text-on-surface-variant mb-1">
+<span>{{ z.nombre }}</span><span>{{ z.veces }}</span>
+</div>
+<div class="h-2 rounded-full bg-surface-container overflow-hidden">
+<!-- Barra proporcional a la zona mas recomendada -->
+<div class="h-full bg-primary" style="width: {{ (100 * z.veces / max_z) | int }}%"></div>
+</div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+
+<!-- Intereses mas pedidos -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-md">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-sm">Intereses mas pedidos</h3>
+{% if not intereses_top %}
+<p class="font-body-md text-on-surface-variant">Aun no hay consultas con intereses.</p>
+{% else %}
+{% set max_i = intereses_top[0].veces %}
+<div class="space-y-sm">
+{% for i in intereses_top %}
+<div>
+<div class="flex justify-between text-caption font-caption text-on-surface-variant mb-1">
+<span>{{ i.nombre }}</span><span>{{ i.veces }}</span>
+</div>
+<div class="h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-secondary-container" style="width: {{ (100 * i.veces / max_i) | int }}%"></div>
+</div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+
+{% endif %}
+</main>
+{% endblock %}

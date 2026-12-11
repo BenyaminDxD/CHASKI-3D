@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block content %}
+{{ ui.cabecera(url_for('preferencias')) }}
+<main class="pt-20 px-container-margin max-w-2xl mx-auto space-y-lg">
+<p class="text-caption font-caption text-on-surface-variant">Recomendacion para <b>{{ usuario.get('nombre','Turista') }}</b> · basada en {{ n_hechos }} preferencias</p>
+
+{% if not lugar %}
+<div class="bg-surface-container-lowest rounded-xl p-lg text-center border border-outline-variant/30">
+<span class="material-symbols-outlined text-[40px] text-secondary-container">search_off</span>
+<p class="font-headline-md text-headline-md mt-sm">No encontramos un lugar exacto para tu perfil.</p>
+<p class="font-body-md text-on-surface-variant mt-xs">Intenta seleccionar mas intereses o mas tiempo disponible.</p>
+<a href="{{ url_for('preferencias') }}" class="inline-block mt-md bg-primary text-on-primary font-label-md text-label-md rounded-full px-lg py-3">Cambiar preferencias</a>
+</div>
+{% else %}
+
+{% if fuera_de_presupuesto %}
+<div class="bg-error-container text-on-error-container rounded-xl px-md py-sm flex items-start gap-2">
+<span class="material-symbols-outlined text-[20px]">info</span>
+<p class="text-caption font-label-md">Ningun lugar recomendado entra en tu presupuesto; te mostramos el que mejor encaja con tus intereses. Prueba con otro presupuesto o con mas intereses.</p>
+</div>
+{% endif %}
+
+<!-- Hero Section: Featured Route Card -->
+<section id="featured-route">
+<div class="relative overflow-hidden rounded-xl bg-surface-container-lowest shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-outline-variant/30 group">
+<div class="aspect-video relative">
+{% set img = imagen_de(lugar.clave) %}
+{% if img %}
+<img class="w-full h-full object-cover" src="{{ img }}" alt="{{ lugar.nombre }}"/>
+{% else %}
+<div class="w-full h-full bg-gradient-to-br from-primary to-on-primary-fixed-variant"></div>
+{% endif %}
+<div class="absolute inset-0 hero-gradient"></div>
+<!-- AI Badge -->
+<div class="absolute top-md right-md bg-primary-container text-on-primary-container px-3 py-1 rounded-full font-label-md text-label-md flex items-center gap-1 shadow-lg">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+Coincidencia IA: {{ (top.score_hibrido * 100) | int }}%
+</div>
+<div class="absolute bottom-md left-md right-md">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-white mb-xs">{{ lugar.nombre }}</h2>
+<div class="flex flex-wrap gap-2">
+{% set viaje = viaje_desde_puno(lugar.clave) %}
+{% if viaje %}
+<span class="bg-white/20 backdrop-blur-md text-white px-2 py-1 rounded-lg text-caption font-caption flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">map</span> {{ '%.0f' % viaje[0] }} km · {{ viaje[1] | tiempo }} desde Puno
+</span>
+{% endif %}
+<span class="bg-white/20 backdrop-blur-md text-white px-2 py-1 rounded-lg text-caption font-caption flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">payments</span> {{ lugar.etiqueta_precio }} · {{ lugar.nivel_precio }}
+</span>
+{% if lugar.duracion %}
+<span class="bg-white/20 backdrop-blur-md text-white px-2 py-1 rounded-lg text-caption font-caption flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span> {{ lugar.duracion }}
+</span>
+{% endif %}
+</div>
+</div>
+</div>
+<div class="p-md bg-white">
+<p class="font-body-md text-on-surface-variant mb-sm">{{ lugar.descripcion }}</p>
+<!-- Boton FAVORITO: guarda o quita el lugar #1 de "mi viaje" (tabla Favorito) -->
+{% set favs = claves_favoritas() %}
+{% set guardado = lugar.clave in favs %}
+<form method="post" action="{{ url_for('favorito_toggle', clave=lugar.clave) }}" class="mb-sm">
+<button type="submit" class="w-full py-3 rounded-full font-label-md text-label-md flex items-center justify-center gap-2 active:scale-95 transition-transform border
+       {% if guardado %}bg-secondary-container text-on-secondary-container border-secondary-container{% else %}bg-white text-primary border-primary{% endif %}">
+<span class="material-symbols-outlined text-[20px]" {% if guardado %}style="font-variation-settings: 'FILL' 1;"{% endif %}>favorite</span>
+{% if guardado %}Guardado en mi viaje · toca para quitar{% else %}Guardar en mi viaje{% endif %}
+</button>
+</form>
+<!-- Camino mas rapido desde la ubicacion actual (Dijkstra) -->
+<a href="{{ url_for('ruta', clave=lugar.clave) }}"
+   class="w-full mb-sm py-3 rounded-full font-label-md text-label-md flex items-center justify-center gap-2 active:scale-95 transition-transform bg-primary text-on-primary shadow">
+<span class="material-symbols-outlined text-[20px]">route</span> Ruta mas rapida desde mi ubicacion
+</a>
+<button type="button" class="w-full flex items-center justify-between text-left" onclick="toggleAccordion('ai-reasoning')">
+<span class="font-label-md text-label-md text-primary">¿Por que te lo recomendamos?</span>
+<span class="material-symbols-outlined transition-transform duration-300" id="accordion-icon">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out" id="ai-reasoning">
+<div class="pt-sm font-body-md text-on-surface-variant leading-relaxed space-y-xs">
+<p class="text-caption font-caption">El sistema experto evaluo tus datos con reglas SI...ENTONCES (Forward Chaining). Estas reglas se activaron:</p>
+{% for e in explicacion %}
+<p class="text-[14px] {% if e.fuera %}opacity-60{% endif %}"><b>Regla {{ e.regla }}:</b> SI {{ e.condiciones }} ENTONCES recomendar <span class="text-secondary font-semibold">{{ e.nombre }}</span>{% if e.fuera %} <i>(descartado: fuera de tu presupuesto)</i>{% endif %}</p>
+{% endfor %}
+<p class="text-caption font-caption">Ademas, segun el catalogo de lugares, {{ lugar.nombre }} coincide con el {{ (top.coincidencia_categorias * 100) | int }}% de tus intereses seleccionados.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Ficha de datos -->
+{{ ui.ficha(lugar) }}
+
+<!-- FEEDBACK: pulgar arriba / pulgar abajo (alimenta la satisfaccion real del lugar) -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 px-md py-md">
+{% if feedback_util is none %}
+<p class="font-label-md text-label-md text-on-surface mb-sm text-center">¿Te fue util esta recomendacion?</p>
+<div class="flex gap-sm justify-center">
+<form method="post" action="{{ url_for('feedback') }}">
+<input type="hidden" name="voto" value="si"/>
+<button type="submit" class="flex items-center gap-2 px-lg py-2 rounded-full border border-primary text-primary font-label-md text-label-md active:scale-95 transition-transform hover:bg-primary hover:text-on-primary">
+<span class="material-symbols-outlined text-[20px]">thumb_up</span> Si, me sirve
+</button>
+</form>
+<form method="post" action="{{ url_for('feedback') }}">
+<input type="hidden" name="voto" value="no"/>
+<button type="submit" class="flex items-center gap-2 px-lg py-2 rounded-full border border-outline-variant text-on-surface-variant font-label-md text-label-md active:scale-95 transition-transform hover:bg-surface-container">
+<span class="material-symbols-outlined text-[20px]">thumb_down</span> No mucho
+</button>
+</form>
+</div>
+{% else %}
+<div class="flex items-center justify-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">{{ 'thumb_up' if feedback_util else 'thumb_down' }}</span>
+<p class="font-label-md text-label-md">¡Gracias! Tu opinion ajusta la satisfaccion del lugar para futuras recomendaciones.</p>
+</div>
+{% endif %}
+</section>
+
+{% if del_catalogo %}
+<section class="space-y-sm">
+<div class="flex items-center justify-between gap-sm px-xs">
+<h3 class="font-headline-md text-headline-md text-on-surface">Mas lugares segun tus intereses</h3>
+<!-- Flechas del carrusel -->
+<div class="flex gap-2 shrink-0">
+<button type="button" id="carrusel-prev" aria-label="Anterior"
+   class="w-9 h-9 rounded-full bg-white border border-outline-variant/40 text-primary shadow-sm flex items-center justify-center active:scale-90 transition-all disabled:opacity-30">
+<span class="material-symbols-outlined text-[20px]">chevron_left</span>
+</button>
+<button type="button" id="carrusel-next" aria-label="Siguiente"
+   class="w-9 h-9 rounded-full bg-white border border-outline-variant/40 text-primary shadow-sm flex items-center justify-center active:scale-90 transition-all disabled:opacity-30">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Carrusel: se desplaza con flechas, rueda del mouse, arrastre o dedo,
+     y avanza solo cada pocos segundos (se pausa al pasar el mouse) -->
+<div class="relative" data-fila>
+<div id="carrusel" class="scroll-x flex gap-md pb-md px-xs snap-x snap-mandatory scroll-smooth cursor-grab">
+{% for d in del_catalogo %}
+<div class="carrusel-item snap-start shrink-0 w-[230px] bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.05)] border border-outline-variant/20 flex flex-col transition-transform duration-300 hover:-translate-y-1">
+{% set imgc = imagen_de(d.lugar.clave) %}
+{% if imgc %}
+<img class="w-full h-28 object-cover pointer-events-none" src="{{ imgc }}" alt="{{ d.lugar.nombre }}" draggable="false"/>
+{% else %}
+<div class="w-full h-16 bg-gradient-to-br from-secondary-container/70 to-primary/40"></div>
+{% endif %}
+<div class="p-md flex flex-col flex-grow">
+<span class="text-[10px] font-bold text-secondary">{{ d.match }}% DE TUS INTERESES</span>
+<h4 class="font-headline-md text-[15px] leading-tight mb-xs">{{ d.lugar.nombre }}</h4>
+<p class="text-caption font-caption text-on-surface-variant mb-xs">{{ d.lugar.zona }}</p>
+<p class="mb-sm">{{ ui.chip_precio(d.lugar, chico=True) }}</p>
+<div class="mt-auto flex items-center gap-2">
+{{ ui.boton_ruta(d.lugar.clave, 'Ruta rapida') }}
+{{ ui.boton_favorito(d.lugar.clave, favs, chico=True) }}
+</div>
+</div>
+</div>
+{% endfor %}
+</div>
+</div>
+<!-- Barra de progreso del carrusel -->
+<div class="mx-xs h-1 rounded-full bg-outline-variant/30 overflow-hidden">
+<div id="carrusel-progreso" class="h-full bg-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+</div>
+</section>
+{% endif %}
+
+<!-- Rutas combinadas -->
+{% for r in rutas %}
+<section class="rounded-xl bg-primary-container text-on-primary-container px-lg py-md">
+<p class="text-caption font-caption uppercase opacity-80">Ruta recomendada</p>
+<p class="font-body-md mt-xs">{{ r.detalle }}</p>
+</section>
+{% endfor %}
+
+<a href="{{ url_for('mapa', modo='parati') }}" class="w-full mb-sm bg-gradient-to-r from-secondary-container to-[#ff8a1f] text-on-secondary-container font-label-md text-label-md rounded-full py-3 flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+<span class="material-symbols-outlined">view_in_ar</span> Explorar en el mapa 3D CHASKI GO
+</a>
+<div class="flex gap-sm">
+<a href="{{ url_for('bienvenida') }}" class="flex-1 text-center bg-white border border-outline-variant text-on-surface font-label-md text-label-md rounded-full py-3">Nueva consulta</a>
+<a href="{{ url_for('preferencias') }}" class="flex-1 text-center bg-primary text-on-primary font-label-md text-label-md rounded-full py-3">Cambiar preferencias</a>
+</div>
+
+<script>
+// ── Carrusel de "Mas lugares segun tus intereses" ──
+// Flechas, rueda, arrastre y degradados: static/js/desplazamiento.js.
+// Aqui solo se agregan la barra de progreso y el avance automatico.
+(function () {
+  const pista = document.getElementById('carrusel');
+  if (!pista) return;
+  const barra = document.getElementById('carrusel-progreso');
+  let auto = null, pausado = false;
+  const carrusel = activarDesplazamiento(pista, {
+    anterior: document.getElementById('carrusel-prev'),
+    siguiente: document.getElementById('carrusel-next'),
+    paso: () => (pista.querySelector('.carrusel-item')?.offsetWidth || 224) + 16,  // una tarjeta
+    alActualizar: (avance, visible) => { barra.style.width = Math.max(visible, avance) * 100 + '%'; },
+    alUsar: reiniciarAuto,
+  });
+
+  // Avance automatico cada 4 s; se pausa al pasar el mouse o tocar
+  function reiniciarAuto() {
+    clearInterval(auto);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    auto = setInterval(() => { if (!pausado && !carrusel.estaArrastrando()) carrusel.mover(1, true); }, 4000);
+  }
+  ['mouseenter', 'touchstart', 'focusin'].forEach(ev =>
+    pista.addEventListener(ev, () => { pausado = true; }, { passive: true }));
+  ['mouseleave', 'touchend', 'focusout'].forEach(ev =>
+    pista.addEventListener(ev, () => { pausado = false; }, { passive: true }));
+  reiniciarAuto();
+})();
+
+function toggleAccordion(id) {
+  const el = document.getElementById(id);
+  const icon = document.getElementById('accordion-icon');
+  if (el.style.maxHeight && el.style.maxHeight !== '0px') {
+    el.style.maxHeight = '0px';
+    icon.style.transform = 'rotate(0deg)';
+  } else {
+    el.style.maxHeight = el.scrollHeight + 'px';
+    icon.style.transform = 'rotate(180deg)';
+  }
+}
+
+</script>
+{% endif %}
+</main>
+{% endblock %}

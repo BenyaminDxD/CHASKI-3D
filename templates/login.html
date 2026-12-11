@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block title %}CHASKI — Iniciar sesion{% endblock %}
+{% block bodyclass %}bg-background text-on-background min-h-screen flex flex-col font-body-md pb-24{% endblock %}
+{% block content %}
+<!-- TopAppBar -->
+{{ ui.cabecera(url_for('bienvenida')) }}
+<!-- Main Content Canvas -->
+<main class="flex-grow flex items-center justify-center pt-24 pb-12 px-container-margin">
+<div class="w-full max-w-lg">
+<!-- Hero Section / Header -->
+<div class="text-center mb-xl">
+<div class="mb-4 inline-flex items-center justify-center p-xs bg-primary-container rounded-full">
+<span class="material-symbols-outlined text-on-primary-container text-[32px]">login</span>
+</div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-background mb-sm">Bienvenido de vuelta</h2>
+<p class="font-body-md text-on-surface-variant">Inicia sesion para continuar tu viaje por el altiplano.</p>
+</div>
+{% if error %}
+<!-- Mensaje generico de error (no revela si fallo el usuario o la contrasena) -->
+<div class="mb-md bg-error-container text-on-error-container rounded-xl px-md py-sm font-label-md text-label-md">{{ error }}</div>
+{% endif %}
+<!-- Bento/Card Form Layout -->
+<div class="bg-surface-container-lowest rounded-xl p-lg form-card-shadow border border-surface-variant/30">
+<form class="space-y-lg" method="post">
+<!-- Input: Correo o nombre (quien se registro sin correo entra con su nombre) -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="correo">Correo o nombre</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">mail</span>
+<input class="w-full h-[52px] pl-12 pr-4 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md" id="correo" name="correo" placeholder="tucorreo@ejemplo.com o tu nombre" required type="text" autocomplete="username"/>
+</div>
+</div>
+<!-- Input: Contrasena -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1" for="contrasena">Contrasena</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">lock</span>
+<input class="w-full h-[52px] pl-12 pr-4 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white transition-all outline-none font-body-md" id="contrasena" name="contrasena" placeholder="Tu contrasena" required type="password"/>
+</div>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full h-12 bg-primary text-on-primary font-label-md text-label-md rounded-full active:scale-95 transition-all duration-200 hover:opacity-90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2" type="submit">
+Iniciar sesion
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<!-- Enlace al registro para quien no tiene cuenta -->
+<p class="text-center font-body-md text-on-surface-variant pt-2">
+No tengo cuenta →
+<a href="{{ url_for('registro') }}" class="text-primary font-label-md underline underline-offset-4">Registrarme</a>
+</p>
+</form>
+</div>
+</div>
+</main>
+{% endblock %}

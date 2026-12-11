@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block title %}CHASKI — Mi viaje{% endblock %}
+{% block content %}
+<!-- TopAppBar -->
+{{ ui.cabecera(url_for('bienvenida')) }}
+<main class="pt-20 px-container-margin max-w-7xl mx-auto">
+<!-- Hero -->
+<section class="py-lg">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-xs">Mi viaje</h2>
+<p class="text-caption font-caption text-on-surface-variant">Los lugares que guardaste, <b>{{ usuario.get('nombre','viajero') }}</b> · {{ lugares | length }} guardado(s)</p>
+</section>
+
+{% if not lugares %}
+<!-- Estado vacio: aun no hay favoritos guardados -->
+<div class="bg-surface-container-lowest rounded-xl p-lg text-center border border-outline-variant/30">
+<span class="material-symbols-outlined text-[40px] text-secondary-container">favorite</span>
+<p class="font-headline-md text-headline-md mt-sm">Todavia no guardas ningun lugar.</p>
+<p class="font-body-md text-on-surface-variant mt-xs">Toca el corazon en cualquier tarjeta para armar tu viaje.</p>
+<a href="{{ url_for('explorar') }}" class="inline-block mt-md bg-primary text-on-primary font-label-md text-label-md rounded-full px-lg py-3">Explorar lugares</a>
+</div>
+{% else %}
+
+<!-- Grid de lugares guardados -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-lg pb-lg">
+{% set favs = [] %}
+{% for item in lugares %}
+{{ ui.tarjeta_lugar(item.lugar, favs, fecha=item.fecha) }}
+{% endfor %}
+</section>
+{% endif %}
+</main>
+{% endblock %}

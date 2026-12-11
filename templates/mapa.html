@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es" data-noche="0">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#063a5c"/>
+<meta name="description" content="CHASKI GO: explora Puno y el lago Titicaca en un mapa 3D interactivo."/>
+<title>CHASKI GO — Explora Puno</title>
+<!-- CHASKI GO es una pagina independiente (sin el Tailwind de base.html):
+     el mapa agrega y quita marcadores todo el tiempo y el compilador en
+     vivo de Tailwind volveria a escanear la pagina en cada cambio. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 20 20'%3E%3Cpath d='M6 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V6h2V4h2V2h2z' fill='%23f7b52c' stroke='%23063a5c'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%2319b3d6' stroke='%23063a5c'/%3E%3C/svg%3E"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet"/>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<link href="{{ url_for('static', filename='chaskigo/chaskigo.css') }}" rel="stylesheet"/>
+</head>
+<body class="cg-body">
+
+<div id="cg-mapa" aria-label="Mapa interactivo de Puno"></div>
+
+<!-- ── Barra superior: logo, busqueda y filtros ── -->
+<header class="cg-top">
+  <div class="cg-top__fila">
+    <button id="cg-logo" class="cg-logo" type="button" aria-label="CHASKI GO: volver a Puno ciudad">
+      <svg class="cg-logo__emblema" viewBox="-2 -2 20 20" aria-hidden="true">
+        <defs><linearGradient id="cgLogoOro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd257"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient></defs>
+        <path d="M6 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V6h2V4h2V2h2z" fill="url(#cgLogoOro)" stroke="#063a5c" stroke-width="1"/>
+        <circle cx="8" cy="8" r="3" fill="#19b3d6" stroke="#063a5c" stroke-width="1"/>
+        <path d="M6.3 8.5c.6-.5 1.1-.5 1.7 0s1.1.5 1.7 0" stroke="#fff" stroke-width=".8" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="cg-logo__texto">CHASKI <span class="cg-go">GO</span></span>
+    </button>
+    <div class="cg-top__acciones">
+      <button id="cg-btn-buscar" class="cg-btn" type="button" aria-label="Buscar un lugar"><span class="material-symbols-outlined">search</span></button>
+    </div>
+  </div>
+  <nav id="cg-chips" class="cg-chips" aria-label="Filtrar lugares por categoría"></nav>
+  <div id="cg-banda" class="cg-banda" hidden></div>
+</header>
+
+<button id="cg-brujula" class="cg-btn cg-brujula" type="button" aria-label="Orientar al norte o cambiar a vista 3D">
+  <svg id="cg-aguja" class="cg-brujula__aguja" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2 16 12H8z" fill="#e3336c"/><path d="M12 22 8 12h8z" fill="#9fb3c8"/><circle cx="12" cy="12" r="1.8" fill="#fff"/>
+  </svg>
+  <span id="cg-modo3d" class="cg-brujula__modo">2D</span>
+</button>
+
+<div class="cg-pila">
+  <button id="cg-noche" class="cg-btn" type="button" aria-label="Cambiar a modo noche"><span class="material-symbols-outlined">dark_mode</span></button>
+  <button id="cg-agregar" class="cg-btn cg-btn--agregar" type="button" aria-label="Agregar un lugar de interés"><span class="material-symbols-outlined">add_location_alt</span></button>
+  <button id="cg-ubicar" class="cg-btn" type="button" aria-label="Ir a mi ubicación"><span class="material-symbols-outlined">my_location</span></button>
+</div>
+
+<!-- ── HUD inferior: cuenta, menu chakana y radar ── -->
+<div class="cg-hud">
+  <button id="cg-avatar" class="cg-avatar" type="button" aria-label="Tu cuenta"><span class="material-symbols-outlined">directions_run</span></button>
+  <button id="cg-chakana" class="cg-chakana" type="button" aria-label="Menú de exploración">
+    <svg viewBox="-1 -1 18 18" aria-hidden="true">
+      <path fill="#fff" fill-rule="evenodd" d="M6 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V6h2V4h2V2h2zM8 5.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z"/>
+      <circle cx="8" cy="8" r="1.3" fill="#f7b52c"/>
+    </svg>
+  </button>
+  <button id="cg-radar" class="cg-radar" type="button" aria-label="Lugares cerca (a menos de 2 km)">
+    <span class="cg-radar__barrido"></span>
+    <span id="cg-radar-n" class="cg-radar__n">0</span>
+    <span class="cg-radar__etq">Cerca</span>
+  </button>
+</div>
+
+<!-- Tarjeta flotante al tocar un marcador -->
+<div id="cg-tarjeta" class="cg-tarjeta" role="button" tabindex="0" aria-hidden="true"></div>
+
+<!-- Ficha completa (panel inferior en movil, lateral en escritorio) -->
+<section id="cg-ficha" class="cg-panel cg-panel--lado" aria-hidden="true">
+  <div class="cg-panel__fondo"></div>
+  <div class="cg-panel__hoja" role="dialog" aria-label="Ficha del lugar">
+    <div class="cg-panel__asa"></div>
+    <div class="cg-panel__scroll"></div>
+  </div>
+</section>
+
+<!-- Menu, cuenta, radar e invitacion "Para ti" -->
+<section id="cg-centro" class="cg-panel cg-panel--centro" aria-hidden="true">
+  <div class="cg-panel__fondo"></div>
+  <div class="cg-panel__hoja" role="dialog" aria-label="Panel de CHASKI GO">
+    <div class="cg-panel__scroll"></div>
+  </div>
+</section>
+
+<!-- Busqueda -->
+<div id="cg-buscar" class="cg-buscar" role="dialog" aria-label="Buscar lugares" aria-hidden="true">
+  <div class="cg-buscar__barra">
+    <label class="cg-buscar__campo">
+      <span class="material-symbols-outlined">search</span>
+      <span class="cg-sr">Buscar</span>
+      <input id="cg-buscar-campo" type="search" placeholder="Busca un lugar, pueblo o categoría" autocomplete="off" enterkeyhint="search"/>
+    </label>
+    <button id="cg-buscar-cerrar" class="cg-btn" type="button" aria-label="Cerrar búsqueda"><span class="material-symbols-outlined">close</span></button>
+  </div>
+  <div id="cg-buscar-res" class="cg-buscar__res"></div>
+</div>
+
+<div id="cg-aviso" class="cg-aviso" role="status" aria-live="polite"></div>
+
+<!-- Pantalla de inicio -->
+<div id="cg-splash" class="cg-splash">
+  <svg class="cg-splash__montes" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 210 120 150l80 35 130-95 90 70 100-40 80 50 120-110 80 70 100-30 110 70 90-40 100 50v120H0z" fill="rgba(6,43,74,.55)"/>
+    <path d="m720 60 28 32-13-4-13 10-14-10-12 4z" fill="#fff" opacity=".9"/>
+    <path d="m330 90 22 26-12-4-10 8-12-8-10 4z" fill="#fff" opacity=".8"/>
+    <path d="m0 240 160-40 140 28 170-38 170 40 180-34 180 36 200-27v95H0z" fill="rgba(3,26,46,.78)"/>
+    <rect y="262" width="1200" height="38" fill="rgba(25,179,214,.35)"/>
+  </svg>
+  <svg class="cg-splash__emblema" viewBox="-3 -3 22 22" aria-hidden="true">
+    <defs>
+      <linearGradient id="cgSplashOro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
+      <radialGradient id="cgSplashLago" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#5fe0ff"/><stop offset="1" stop-color="#0b78a8"/></radialGradient>
+    </defs>
+    <circle cx="8" cy="8" r="10.5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".5" stroke-dasharray="1 1"/>
+    <path d="M6 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V6h2V4h2V2h2z" fill="url(#cgSplashOro)" stroke="#063a5c" stroke-width=".7"/>
+    <circle cx="8" cy="8" r="3.2" fill="url(#cgSplashLago)" stroke="#063a5c" stroke-width=".7"/>
+    <path d="M6.2 8.4c.6-.5 1.2-.5 1.8 0s1.2.5 1.8 0" stroke="#fff" stroke-width=".6" fill="none" stroke-linecap="round"/>
+  </svg>
+  <h1 class="cg-splash__titulo">CHASKI <span class="cg-go">GO</span></h1>
+  <p class="cg-splash__lema">Explora Puno y el lago Titicaca</p>
+  <div class="cg-splash__carga" aria-hidden="true"><i></i><i></i><i></i></div>
+  <p id="cg-splash-nota" class="cg-splash__nota">Lugares reales del altiplano, a un toque</p>
+  <div class="cg-splash__textil"></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+  // Rutas del backend Flask que usa el mapa (url_for mantiene todo en sincronia con app.py)
+  window.CHASKI_GO = {
+    api: "{{ url_for('api_mapa') }}",
+    urls: {
+      inicio: "{{ url_for('mapa') }}",
+      login: "{{ url_for('login') }}",
+      registro: "{{ url_for('registro') }}",
+      logout: "{{ url_for('logout') }}",
+      preferencias: "{{ url_for('preferencias') }}",
+      resultado: "{{ url_for('resultado') }}",
+      favoritos: "{{ url_for('favoritos') }}",
+      explorar: "{{ url_for('explorar') }}",
+      gastronomia: "{{ url_for('gastronomia') }}",
+      arbol: "{{ url_for('arbol_view') }}",
+      favorito: "{{ url_for('favorito_toggle', clave='__CLAVE__') }}",
+      ruta: "{{ url_for('api_ruta', ident='__ID__') }}",
+      marcadores: "{{ url_for('crear_marcador') }}"
+    },
+    nLugares: {{ n_lugares }},
+    inicial: { lugar: {{ request.args.get('lugar', '') | tojson }}, modo: {{ request.args.get('modo', '') | tojson }} }
+  };
+</script>
+<script src="{{ url_for('static', filename='chaskigo/monumentos.js') }}"></script>
+<script src="{{ url_for('static', filename='chaskigo/chaskigo.js') }}"></script>
+</body>
+</html>

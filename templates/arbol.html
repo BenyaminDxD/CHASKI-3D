@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block content %}
+{{ ui.cabecera(url_for('bienvenida')) }}
+<main class="pt-24 px-container-margin max-w-2xl mx-auto space-y-lg">
+
+<!-- Hero -->
+<div class="rounded-xl bg-secondary-container text-on-secondary-container px-lg py-md shadow-lg">
+<h2 class="font-headline-md text-headline-md flex items-center gap-2">
+<span class="material-symbols-outlined">auto_awesome</span> Recomendacion rapida
+</h2>
+<p class="text-caption font-caption mt-xs opacity-90">Arbol de decisiones: responde y te guiamos a un destino.</p>
+</div>
+
+{% if camino %}
+<p class="text-caption font-caption text-on-surface-variant">{{ camino | join(' → ') }}</p>
+{% endif %}
+
+{% if not lugar %}
+<!-- Pregunta actual -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg form-card-shadow">
+<h3 class="font-headline-md text-headline-md text-on-surface">{{ nodo.pregunta }}</h3>
+<form method="post" class="mt-md space-y-sm">
+{% for opcion in nodo.opciones.keys() %}
+<button type="submit" name="respuesta" value="{{ opcion }}"
+        class="w-full text-left bg-surface-container-low hover:bg-primary-fixed border border-outline-variant/30 hover:border-primary rounded-xl px-md py-3 font-label-md text-label-md text-on-surface transition-all active:scale-[0.98]">
+{{ opcion }}
+</button>
+{% endfor %}
+</form>
+{% if camino %}
+<a href="{{ url_for('arbol_view', back=1) }}" class="mt-md inline-flex items-center gap-1 font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span> Pregunta anterior
+</a>
+{% endif %}
+</div>
+
+{% else %}
+<!-- Hoja: recomendacion final -->
+<div class="relative overflow-hidden rounded-xl shadow-lg">
+<div class="aspect-video relative">
+{% set img = imagen_de(lugar.clave) %}
+{% if img %}
+<img src="{{ img }}" class="w-full h-full object-cover" alt="{{ lugar.nombre }}"/>
+{% else %}
+<div class="w-full h-full bg-gradient-to-br from-secondary-container to-tertiary-container"></div>
+{% endif %}
+<div class="absolute inset-0 hero-gradient"></div>
+<div class="absolute bottom-md left-md text-white">
+<p class="text-caption font-caption uppercase opacity-80">El arbol te recomienda</p>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile">{{ lugar.nombre }}</h2>
+</div>
+</div>
+</div>
+
+<p class="font-body-md text-on-surface-variant">{{ lugar.descripcion }}</p>
+
+{{ ui.ficha(lugar) }}
+
+<details class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden">
+<summary class="cursor-pointer px-lg py-md font-label-md text-label-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined">psychology</span>
+¿Como llego el arbol a esta recomendacion?
+</summary>
+<div class="px-lg pb-md font-body-md text-[14px] text-on-surface-variant space-y-xs">
+<p class="text-caption font-caption">El arbol recorre una rama por cada respuesta, desde la raiz hasta una hoja:</p>
+{% for paso in camino %}
+<p>{{ loop.index }}. Elegiste: <b>{{ paso }}</b></p>
+{% endfor %}
+<p>{{ camino | length + 1 }}. Hoja alcanzada: <b>{{ lugar.nombre }}</b></p>
+</div>
+</details>
+
+<div class="space-y-sm">
+<a href="{{ url_for('ruta', clave=lugar.clave) }}" class="w-full bg-primary text-on-primary py-3 rounded-full font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">route</span>
+Ruta mas rapida desde mi ubicacion
+</a>
+<a href="{{ url_for('arbol_view', reset=1) }}" class="w-full bg-white border border-outline-variant text-on-surface py-3 rounded-full font-label-md text-label-md flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[20px]">refresh</span>
+Empezar de nuevo
+</a>
+</div>
+{% endif %}
+</main>
+{% endblock %}

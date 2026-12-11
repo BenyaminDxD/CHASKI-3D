@@ -1,0 +1,25 @@
+<!-- ═══ FONDO DINAMICO: las fotos de static/imagenes/ rotan con fade suave ═══
+     Se usa en el menu principal (/inicio). Sin fotos queda el color de fondo. -->
+{% set fotos = fotos_fondo(10) %}
+<div class="fixed inset-0 z-0 bg-primary" id="fondo-slideshow">
+  {% for f in fotos %}
+  <div class="fondo-slide absolute inset-0 bg-cover bg-center transition-opacity duration-[1800ms] ease-in-out {% if loop.first %}opacity-100{% else %}opacity-0{% endif %}"
+       style="background-image: url('{{ f }}')"></div>
+  {% endfor %}
+<!-- Gradientes para que el texto siempre sea legible sobre cualquier foto -->
+<div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/80"></div>
+</div>
+{% if fotos|length > 1 %}
+<script>
+// Rotacion automatica: cada 6 segundos la siguiente foto hace fade-in
+(function () {
+  const slides = document.querySelectorAll('#fondo-slideshow .fondo-slide');
+  let actual = 0;
+  setInterval(function () {
+    slides[actual].classList.replace('opacity-100', 'opacity-0');
+    actual = (actual + 1) % slides.length;
+    slides[actual].classList.replace('opacity-0', 'opacity-100');
+  }, 6000);
+})();
+</script>
+{% endif %}

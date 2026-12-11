@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block content %}
+<!-- Top Navigation Bar -->
+{{ ui.cabecera(url_for('registro')) }}
+<form method="post">
+<main class="pt-24 px-container-margin max-w-2xl mx-auto">
+<!-- Hero Decorative Section -->
+<div class="relative w-full h-48 rounded-xl overflow-hidden mb-8 shadow-lg">
+<div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC_01RlMhEp0wIl5X2kU4Xx--jdkVJinZBX2Z_gVNc3l2LfiZ1qYosXFHcgvGl-Cn2E9ljD0eJYqALho2jc_45-mFhh4hZdhl5Ap_3dOZIlA7VVPnZa89x5yIhzc7mTY8RIBslkhtC5YHUrcQA76qjj_uWFOcdrk4C7js9V5Jtu2jTvXWfCwYNa9JrLL99UWggEynbO4OrbLr8Kz5FMAdtxisswYgP-zXPKmjEMuX_aJxXwYWA5VIwznnwR-wHFqxVt_uKNhZ4fSdRl')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col justify-end p-lg">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-white">Personaliza tu viaje</h2>
+<p class="text-white/80 font-body-md">Cuentanos que te mueve en los Andes.</p>
+</div>
+</div>
+{% if error %}
+<div class="mb-md bg-error-container text-on-error-container rounded-xl px-md py-sm font-label-md text-label-md">{{ error }}</div>
+{% endif %}
+<!-- Section: Interests -->
+<section class="mb-xl">
+<h3 class="font-headline-md text-headline-md mb-md">¿Que te interesa?</h3>
+<div class="flex flex-wrap gap-sm">
+{% for clave, etiqueta in intereses.items() %}
+<label class="cursor-pointer">
+<input type="checkbox" name="intereses" value="{{ clave }}" class="hidden peer">
+<span class="inline-block px-md py-sm rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant transition-all duration-200 active:scale-95 font-label-md peer-checked:bg-[#0f8fb8] peer-checked:text-white peer-checked:border-[#0f8fb8]">{{ etiqueta }}</span>
+</label>
+{% endfor %}
+</div>
+</section>
+<!-- Section: Schedule -->
+<section class="mb-xl">
+<h3 class="font-headline-md text-headline-md mb-md">Tu horario</h3>
+<div class="grid grid-cols-3 gap-md">
+{% for valor, icono, etiqueta in [
+  ('tiempo_pocas_horas','schedule','Pocas horas'),
+  ('tiempo_medio_dia','routine','Medio dia'),
+  ('tiempo_dia_completo','sunny','Dia completo')] %}
+<div class="relative">
+<input class="hidden custom-radio" id="{{ valor }}" name="tiempo" type="radio" value="{{ valor }}"
+       {% if valor == 'tiempo_dia_completo' %}checked{% endif %}/>
+<label class="flex flex-col items-center justify-center p-md h-24 rounded-xl border border-outline-variant bg-white shadow-sm cursor-pointer transition-all duration-200 hover:bg-surface-variant/20" for="{{ valor }}">
+<span class="material-symbols-outlined mb-xs">{{ icono }}</span>
+<span class="font-label-md text-center text-[13px]">{{ etiqueta }}</span>
+</label>
+</div>
+{% endfor %}
+</div>
+</section>
+<!-- Section: Budget -->
+<section class="mb-xl">
+<div class="bg-surface-container-low p-lg rounded-2xl shadow-sm border border-outline-variant/30">
+<h3 class="font-headline-md text-headline-md mb-xs">¿Cuanto quieres gastar en entradas?</h3>
+<p class="text-caption text-on-surface-variant mb-md">
+De {{ resumen_precios.total }} lugares, el {{ resumen_precios.pct_gratis }}% son gratis y la entrada pagada tipica (mediana) es de S/ {{ '%g' % resumen_precios.mediana_pagados }}.
+</p>
+<div class="flex flex-col gap-sm">
+{% for valor, etiqueta, icono, detalle in opciones_presupuesto %}
+<label class="flex items-center p-md rounded-xl bg-white border border-outline-variant/20 cursor-pointer transition-all active:scale-[0.98] has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+<input class="w-5 h-5 text-primary border-outline-variant focus:ring-primary" name="presupuesto" type="radio" value="{{ valor }}"
+       {% if valor == 'presupuesto_medio' %}checked{% endif %}/>
+<span class="material-symbols-outlined text-primary ml-md">{{ icono }}</span>
+<div class="ml-sm">
+<p class="font-label-md text-on-surface">{{ etiqueta }}</p>
+<p class="text-caption text-on-surface-variant">{{ detalle }}</p>
+</div>
+</label>
+{% endfor %}
+</div>
+<p class="text-[11px] text-on-surface-variant mt-sm">Los rangos se calculan con los terciles de las entradas publicadas; los lugares sin precio usan la mediana de lugares parecidos.</p>
+</div>
+</section>
+<!-- Transportation Toggle -->
+<section class="mb-xl">
+<label class="flex items-center justify-between p-lg rounded-xl bg-surface shadow-sm border border-outline-variant/30 cursor-pointer transition-all active:scale-[0.99]">
+<div class="flex items-center gap-md">
+<div class="p-sm bg-secondary-fixed text-on-secondary-fixed rounded-lg">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div>
+<p class="font-label-md text-on-surface">Tengo transporte propio</p>
+<p class="text-caption text-on-surface-variant">Vehiculo personal o alquilado</p>
+</div>
+</div>
+<div class="relative inline-flex items-center">
+<input class="sr-only peer" name="transporte" type="checkbox"/>
+<div class="w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</div>
+</label>
+</section>
+</main>
+<!-- Bottom Actions Container -->
+<div class="fixed bottom-20 left-0 w-full bg-surface/90 backdrop-blur-lg px-container-margin py-md z-40 shadow-[0px_-4px_20px_rgba(0,0,0,0.05)]">
+<div class="max-w-2xl mx-auto flex flex-col gap-sm">
+<button type="submit" class="w-full h-12 bg-primary text-on-primary rounded-full font-label-md text-label-md shadow-md active:scale-95 transition-all duration-200 flex items-center justify-center gap-sm">
+Ver Recomendacion
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+</div>
+</div>
+</form>
+{% endblock %}

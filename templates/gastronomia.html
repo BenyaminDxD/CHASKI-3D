@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% import "_componentes.html" as ui with context %}
+{% block content %}
+<!-- TopAppBar -->
+{{ ui.cabecera(url_for('bienvenida')) }}
+<main class="pt-20 px-container-margin max-w-7xl mx-auto">
+<!-- Hero Section -->
+<section class="py-lg">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-xs">Sabores y diversion</h2>
+<p class="text-caption font-caption text-on-surface-variant">Lo mejor de Puno ciudad segun Google Maps · solo lugares 4.0+ · {{ total }} verificados</p>
+<!-- Estado de la ubicacion del usuario (GPS del navegador) -->
+<div id="estado-ubicacion" class="mt-sm flex items-center gap-2 text-caption font-caption text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] animate-pulse">location_searching</span>
+<span id="texto-ubicacion">Buscando tu ubicacion para mostrarte que tan cerca esta cada local...</span>
+</div>
+</section>
+<!-- Category Tabs -->
+{% call ui.fila_desplazable("mb-lg") %}
+{% set iconos = {'Restaurantes':'restaurant','Bares':'local_bar','Vida Nocturna':'nightlife','Heladerias':'icecream','Pollerias':'kebab_dining','Parques':'park'} %}
+{% for cat in categorias %}
+<a {% if cat == activa %}aria-current="true"{% endif %} href="{{ url_for('gastronomia', categoria=cat) }}"
+   class="flex items-center gap-2 px-md py-sm rounded-full font-label-md text-label-md active:scale-95 transition-transform
+          {% if cat == activa %}bg-primary-container text-on-primary-container{% else %}bg-surface-container text-on-surface-variant hover:bg-surface-variant/50{% endif %}">
+<span class="material-symbols-outlined" {% if cat == activa %}style="font-variation-settings: 'FILL' 1;"{% endif %}>{{ iconos.get(cat, 'star') }}</span>
+<span>{{ cat }}</span>
+</a>
+{% endfor %}
+{% endcall %}
+<!-- Main Content Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+{% for lg in lugares %}
+{% set ficha = lg.ficha() %}
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden card-elevation transition-all duration-300 flex flex-col"
+     data-lat="{{ lg.lat }}" data-lon="{{ lg.lon }}" data-nombre="{{ lg.nombre }}">
+{% set foto = imagen_de(lg.clave) %}
+<div class="relative h-48 w-full overflow-hidden {% if not foto %}bg-gradient-to-br from-primary/60 to-on-primary-fixed-variant{% endif %}">
+{% if foto %}
+<img src="{{ foto }}" alt="{{ lg.nombre }}" class="absolute inset-0 w-full h-full object-cover"/>
+{% endif %}
+<div class="absolute top-4 right-4 bg-surface/90 backdrop-blur-md px-3 py-1 rounded-full shadow-sm">
+<div class="flex items-center gap-1 text-secondary">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md">{{ '%.1f' | format(lg.rating) }}</span>
+</div>
+</div>
+</div>
+<div class="p-md flex flex-col flex-grow">
+<div class="flex justify-between items-start mb-xs">
+<h3 class="font-headline-md text-[19px] text-on-surface">{{ lg.nombre }}</h3>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant mb-xs">
+<span class="material-symbols-outlined text-[18px]">location_on</span>
+<p class="font-body-md text-label-md">{{ ficha['Direccion'] }}</p>
+<span class="distancia-badge hidden ml-auto shrink-0 text-caption font-label-md text-primary bg-primary-container/50 px-2 py-0.5 rounded-full"></span>
+</div>
+<p class="text-caption font-caption text-on-surface-variant mb-xs">{{ ficha['Calificacion'] }}</p>
+<p class="font-body-md text-[14px] text-on-surface-variant mb-md">{{ ficha['Tip'] }}</p>
+<div class="mt-auto flex items-center justify-between">
+<div class="flex gap-2 flex-wrap">
+<span class="bg-secondary-fixed text-on-secondary-fixed px-3 py-1 rounded-full text-caption font-label-md">{{ lg.categoria }}</span>
+<span class="bg-surface-container text-on-surface-variant px-3 py-1 rounded-full text-caption font-label-md">{{ ficha['Precio'] }}</span>
+</div>
+<a href="{{ lg.url_google_maps() }}" target="_blank" title="Como llegar"
+   class="w-10 h-10 rounded-full flex items-center justify-center bg-primary text-on-primary hover:opacity-90 active:scale-90 transition-all shadow-md shrink-0">
+<span class="material-symbols-outlined text-[20px]">map</span>
+</a>
+</div>
+</div>
+</div>
+{% endfor %}
+</section>
+</main>
+
+<script>
+// ── Ubicacion REAL del usuario (GPS del navegador): se muestra la
+// distancia en linea recta a cada local. El boton "Como llegar" no
+// necesita el origen: Google Maps ya usa la ubicacion del dispositivo. ──
+function distanciaKm(lat1, lon1, lat2, lon2) {
+  // Formula de Haversine: distancia entre dos puntos GPS sobre la esfera terrestre
+  const R = 6371;                                   // radio de la Tierra en km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const textoUbicacion = document.getElementById('texto-ubicacion');
+const iconoUbicacion = document.querySelector('#estado-ubicacion .material-symbols-outlined');
+
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    const origenLat = pos.coords.latitude;
+    const origenLon = pos.coords.longitude;
+
+    textoUbicacion.textContent = "Mostrando la distancia real desde tu ubicacion actual.";
+    iconoUbicacion.textContent = "my_location";
+    iconoUbicacion.classList.remove('animate-pulse');
+
+    document.querySelectorAll('[data-lat][data-lon]').forEach(function (tarjeta) {
+      const lat = parseFloat(tarjeta.dataset.lat);
+      const lon = parseFloat(tarjeta.dataset.lon);
+      if (isNaN(lat) || isNaN(lon)) return;
+      const d = distanciaKm(origenLat, origenLon, lat, lon);
+      const badge = tarjeta.querySelector('.distancia-badge');
+      if (badge) {
+        badge.textContent = d < 1 ? `${Math.round(d * 1000)} m de ti` : `${d.toFixed(1)} km de ti`;
+        badge.classList.remove('hidden');
+      }
+    });
+
+  }, function () {
+    textoUbicacion.textContent = "No se pudo acceder a tu ubicacion. Activa el GPS para ver distancias.";
+    iconoUbicacion.textContent = "location_off";
+    iconoUbicacion.classList.remove('animate-pulse');
+  }, { enableHighAccuracy: true, timeout: 8000 });
+} else {
+  textoUbicacion.textContent = "Tu navegador no permite compartir ubicacion.";
+  iconoUbicacion.textContent = "location_off";
+}
+</script>
+{% endblock %}

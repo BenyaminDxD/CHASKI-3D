@@ -1,0 +1,59 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# ── Entornos virtuales ──
+.venv/
+venv/
+env/
+ENV/
+
+# ── Base de datos (se genera en el primer arranque) ──
+chaski.db
+# ── Fotos que suben los usuarios a sus lugares ──
+subidas/
+*.sqlite
+*.sqlite3
+
+# ── Variables de entorno ──
+.env
+.env.local
+!.env.example
+
+# ── Editores ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Sistema operativo ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── LaTeX (informe) ──
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# ── PlantUML (imagenes renderizadas) ──
+docs/uml/*.png
+docs/uml/*.svg
+
+# ── Tabla de lugares (opcional: descomentar si no se versiona) ──
+# lugares_turisticos_puno.csv
